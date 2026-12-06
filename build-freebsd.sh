@@ -206,6 +206,10 @@ install_deps() {
 	run_root env IGNORE_OSVERSION=yes pkg clean -ay
 }
 
+if [ "$SKIP_PKG" -eq 0 ]; then
+	install_deps
+fi
+
 if [ "$MODE" = "port" ]; then
 	if [ ! -f "${PORTSDIR}/Mk/bsd.port.mk" ]; then
 		echo "FreeBSD ports tree not found at ${PORTSDIR}. Pass --mode standalone or install ports tree." >&2
@@ -225,24 +229,6 @@ if [ "$MODE" = "port" ]; then
 	MAKE_ARGS="BATCH=yes ALLOW_UNSUPPORTED_SYSTEM=yes DISABLE_VULNERABILITIES=yes MAKE_JOBS_NUMBER=${JOBS} TELEGRAM_API_ID=${API_ID} TELEGRAM_API_HASH=${API_HASH}"
 	if [ -n "$WITH_LIST" ]; then
 		MAKE_ARGS="${MAKE_ARGS} WITH=\"${WITH_LIST# }\""
-	fi
-
-	if [ "$SKIP_PKG" -eq 0 ]; then
-		echo "==> Resolving port dependencies via make missing..."
-		MISSING_RAW="$(env IGNORE_OSVERSION=yes sh -c "cd '${TARGET_PORT}' && make ${MAKE_ARGS} missing" || true)"
-		AVAIL_PKGS=""
-		for raw in $MISSING_RAW; do
-			orig="${raw%%@*}"
-			if env IGNORE_OSVERSION=yes pkg rquery '%o' "$orig" >/dev/null 2>&1; then
-				AVAIL_PKGS="${AVAIL_PKGS} ${orig}"
-			fi
-		done
-		if [ -n "$AVAIL_PKGS" ]; then
-			echo "==> Installing prebuilt port dependencies via pkg..."
-			# shellcheck disable=SC2086
-			run_root env IGNORE_OSVERSION=yes pkg install -y $AVAIL_PKGS
-			run_root env IGNORE_OSVERSION=yes pkg clean -ay
-		fi
 	fi
 
 	echo "==> Building FreeBSD package via ports (jobs=${JOBS})..."
@@ -268,10 +254,6 @@ if [ "$MODE" = "port" ]; then
 fi
 
 # Standalone CMake + Ninja build
-if [ "$SKIP_PKG" -eq 0 ]; then
-	install_deps
-fi
-
 mkdir -p "$WORKDIR"
 TAR_PATH="${WORKDIR}/${TARBALL}"
 SRC_DIR="${WORKDIR}/AyuGramDesktop-${VERSION}-full"

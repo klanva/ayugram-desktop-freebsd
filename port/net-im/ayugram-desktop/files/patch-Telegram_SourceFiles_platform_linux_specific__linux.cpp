@@ -37,7 +37,6 @@
  				XdgDBus::DBusProxy::new_for_bus_finish(res, nullptr));
  
 @@ -551,7 +551,7 @@ void PortalCheckScheme(
- 		Gio::BusType::SESSION_,
  		Gio::DBusProxyFlags::NONE_,
  		base::Platform::XDP::kService,
  		base::Platform::XDP::kObjectPath,
