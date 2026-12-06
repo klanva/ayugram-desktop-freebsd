@@ -1,0 +1,80 @@
+name: Build AyuGram Desktop for FreeBSD 14.3 amd64
+
+on:
+  workflow_dispatch:
+    inputs:
+      enable_lto:
+        description: "Enable ThinLTO + LLD"
+        required: false
+        default: "true"
+        type: choice
+        options: ["true", "false"]
+      api_id:
+        description: "Telegram API ID"
+        required: false
+        default: "601761"
+        type: string
+      api_hash:
+        description: "Telegram API Hash"
+        required: false
+        default: "20a3432aab43f24bb4460fceac5ba38d"
+        type: string
+  push:
+    branches: [main, master]
+
+jobs:
+  build-freebsd-pkg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free runner disk space for FreeBSD VM image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout build kit
+        uses: actions/checkout@v4
+
+      - name: Build ayugram-desktop-7.2.9.pkg inside FreeBSD 14.3 x86_64 VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          arch: "x86_64"
+          mem: "10240"
+          cpu: "4"
+          sync: "rsync"
+          copyback: true
+          prepare: |
+            pkg bootstrap -y
+            pkg update -f
+            pkg install -y git-lite
+            pkg clean -ay
+            git clone --depth 1 --branch 2026Q4 https://git.freebsd.org/ports.git /usr/ports
+            df -h
+            sysctl -n hw.ncpu hw.physmem
+          run: |
+            set -eu
+            chmod +x ./build-freebsd.sh
+            LTO_FLAG=""
+            if [ "${{ inputs.enable_lto || 'true' }}" = "true" ]; then
+              LTO_FLAG="--lto"
+            fi
+            ./build-freebsd.sh \
+              --mode port \
+              --jobs "$(sysctl -n hw.ncpu)" \
+              --api-id "${{ inputs.api_id || '601761' }}" \
+              --api-hash "${{ inputs.api_hash || '20a3432aab43f24bb4460fceac5ba38d' }}" \
+              $LTO_FLAG
+            pkg clean -ay
+            ls -lh out/*.pkg
+            sha256 out/*.pkg > out/SHA256SUMS
+            cat out/SHA256SUMS
+
+      - name: Upload FreeBSD 14.3 amd64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayugram-desktop-7.2.9-freebsd-14.3-amd64
+          path: |
+            out/*.pkg
+            out/SHA256SUMS
+          if-no-files-found: error
