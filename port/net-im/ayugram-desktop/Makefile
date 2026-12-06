@@ -33,6 +33,7 @@ LIB_DEPENDS=	libabsl_base.so:devel/abseil \
 		libdbus-1.so:devel/dbus \
 		libdispatch.so:devel/libdispatch \
 		libfido2.so:security/libfido2 \
+		libfontconfig.so:x11-fonts/fontconfig \
 		libfmt.so:devel/libfmt \
 		libheif.so:graphics/libheif \
 		libhunspell-1.7.so:textproc/hunspell \
@@ -60,7 +61,7 @@ USE_QT=		5compat base declarative imageformats lottie shadertools svg tools:buil
 USE_KDE=	coreaddons kimageformats
 
 USE_GL=		gl
-USE_GNOME=	glib20 glibmm26 introspection
+USE_GNOME=	cairo glib20 glibmm26 introspection pango
 
 WRKSRC=		${WRKDIR}/${DISTNAME}
 

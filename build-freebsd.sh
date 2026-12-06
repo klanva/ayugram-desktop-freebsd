@@ -200,15 +200,38 @@ install_deps() {
 		x11/libXtst
 		x11/xcb-util-keysyms
 		x11/libxkbcommon
+		graphics/cairo
+		x11-toolkits/pango
+		x11-fonts/fontconfig
 	"
 	# shellcheck disable=SC2086
 	run_root env IGNORE_OSVERSION=yes pkg install -y $PKGS
 	run_root env IGNORE_OSVERSION=yes pkg clean -ay
 }
 
+ensure_bzip2_pc() {
+	if ! pkg-config --exists bzip2 2>/dev/null && [ -f /usr/lib/libbz2.so ]; then
+		echo "==> Installing bzip2.pc shim for FreeBSD 14.3..."
+		run_root mkdir -p /usr/local/libdata/pkgconfig
+		run_root sh -c "cat > /usr/local/libdata/pkgconfig/bzip2.pc <<'EOF'
+prefix=/usr
+exec_prefix=\${prefix}
+libdir=/usr/lib
+includedir=/usr/include
+
+Name: bzip2
+Description: Lossless, block-sorting data compression
+Version: 1.0.8
+Libs: -L\${libdir} -lbz2
+Cflags: -I\${includedir}
+EOF"
+	fi
+}
+
 if [ "$SKIP_PKG" -eq 0 ]; then
 	install_deps
 fi
+ensure_bzip2_pc
 
 if [ "$MODE" = "port" ]; then
 	if [ ! -f "${PORTSDIR}/Mk/bsd.port.mk" ]; then

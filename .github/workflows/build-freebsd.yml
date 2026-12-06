@@ -25,7 +25,7 @@ on:
 jobs:
   build-freebsd-pkg:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - name: Free runner disk space for FreeBSD VM image
         run: |
@@ -46,8 +46,19 @@ jobs:
           copyback: true
           prepare: |
             export IGNORE_OSVERSION=yes
-            mkdir -p /usr/local/etc
-            printf 'IGNORE_OSVERSION = yes;\n' >> /usr/local/etc/pkg.conf
+            mkdir -p /usr/local/etc /usr/local/etc/pkg/repos
+            printf 'IGNORE_OSVERSION = yes;\nIP_VERSION = 4;\n' >> /usr/local/etc/pkg.conf
+            if fetch -T 5 -qo /dev/null https://pkg0.nyi.freebsd.org/FreeBSD:14:amd64/quarterly/meta.conf; then
+              cat > /usr/local/etc/pkg/repos/FreeBSD.conf <<'EOF'
+            FreeBSD: {
+              url: "https://pkg0.nyi.freebsd.org/${ABI}/quarterly",
+              mirror_type: "none",
+              signature_type: "fingerprints",
+              fingerprints: "/usr/share/keys/pkg",
+              enabled: yes
+            }
+            EOF
+            fi
             env IGNORE_OSVERSION=yes pkg bootstrap -y
             env IGNORE_OSVERSION=yes pkg update -f
             env IGNORE_OSVERSION=yes pkg install -y git-lite
