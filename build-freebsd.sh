@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export IGNORE_OSVERSION=yes
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PORT_SRC="${SCRIPT_DIR}/port/net-im/ayugram-desktop"
@@ -124,9 +125,9 @@ run_root() {
 install_deps() {
 	echo "==> Installing prebuilt FreeBSD dependencies via pkg..."
 	E2E_PKG=""
-	if pkg rquery '%o' net-im/tde2e >/dev/null 2>&1; then
+	if env IGNORE_OSVERSION=yes pkg rquery '%o' net-im/tde2e >/dev/null 2>&1; then
 		E2E_PKG="net-im/tde2e"
-	elif pkg rquery '%o' net-im/tdlib >/dev/null 2>&1; then
+	elif env IGNORE_OSVERSION=yes pkg rquery '%o' net-im/tdlib >/dev/null 2>&1; then
 		E2E_PKG="net-im/tdlib"
 	else
 		echo "Warning: neither net-im/tde2e nor net-im/tdlib found in pkg repo; you may need to build it from ports." >&2
@@ -168,7 +169,8 @@ install_deps() {
 		net/libsrtp2
 		devel/xxhash
 		multimedia/libvpx
-		graphics/libjpeg-turbo
+		graphics/jpeg-turbo
+		graphics/mesa-libs
 		archivers/minizip
 		audio/openal-soft
 		devel/desktop-file-utils
@@ -176,7 +178,7 @@ install_deps() {
 		devel/glibmm26
 		devel/gobject-introspection
 		devel/qt6-base
-		x11-toolkits/qt6-5compat
+		devel/qt6-5compat
 		x11-toolkits/qt6-declarative
 		graphics/qt6-imageformats
 		graphics/qt6-lottie
@@ -200,8 +202,8 @@ install_deps() {
 		x11/libxkbcommon
 	"
 	# shellcheck disable=SC2086
-	run_root pkg install -y $PKGS
-	run_root pkg clean -ay
+	run_root env IGNORE_OSVERSION=yes pkg install -y $PKGS
+	run_root env IGNORE_OSVERSION=yes pkg clean -ay
 }
 
 if [ "$SKIP_PKG" -eq 0 ]; then
@@ -231,7 +233,7 @@ if [ "$MODE" = "port" ]; then
 	fi
 
 	# shellcheck disable=SC2086
-	run_root env FORCE_PKG_REGISTER=yes sh -c "cd '${TARGET_PORT}' && make ${MAKE_ARGS} package"
+	run_root env FORCE_PKG_REGISTER=yes IGNORE_OSVERSION=yes sh -c "cd '${TARGET_PORT}' && make ${MAKE_ARGS} package"
 
 	mkdir -p "${SCRIPT_DIR}/out"
 	PKG_PATH="$(find "${PORTSDIR}/packages" -name 'ayugram-desktop-*.pkg' -type f 2>/dev/null | head -n 1 || true)"

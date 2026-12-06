@@ -45,15 +45,19 @@ jobs:
           sync: "rsync"
           copyback: true
           prepare: |
-            pkg bootstrap -y
-            pkg update -f
-            pkg install -y git-lite
-            pkg clean -ay
+            export IGNORE_OSVERSION=yes
+            mkdir -p /usr/local/etc
+            printf 'IGNORE_OSVERSION = yes;\n' >> /usr/local/etc/pkg.conf
+            env IGNORE_OSVERSION=yes pkg bootstrap -y
+            env IGNORE_OSVERSION=yes pkg update -f
+            env IGNORE_OSVERSION=yes pkg install -y git-lite
+            env IGNORE_OSVERSION=yes pkg clean -ay
             git clone --depth 1 --branch 2026Q4 https://git.freebsd.org/ports.git /usr/ports
             df -h
             sysctl -n hw.ncpu hw.physmem
           run: |
             set -eu
+            export IGNORE_OSVERSION=yes
             chmod +x ./build-freebsd.sh
             LTO_FLAG=""
             if [ "${{ inputs.enable_lto || 'true' }}" = "true" ]; then
